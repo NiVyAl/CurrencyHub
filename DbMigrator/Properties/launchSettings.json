@@ -1,7 +1,10 @@
 {
   "profiles": {
     "DbMigrator": {
-      "commandName": "Project"
+      "commandName": "Project",
+      "environmentVariables": {
+        "ConnectionStrings__DefaultConnection": "Host=localhost;Port=5432;Database=currencyhub;Username=postgres;Password=dev-password"
+      }
     },
     "Container (Dockerfile)": {
       "commandName": "Docker"

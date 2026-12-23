@@ -1,0 +1,79 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Text;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.OpenApi.Models;
+using Microsoft.IdentityModel.Tokens;
+using UserService.Api;
+using UserService.Application;
+using UserService.Infrastructure;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(options =>
+{
+    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        In = ParameterLocation.Header,
+        Description = "Paste the JWT access token."
+    });
+    options.OperationFilter<AuthorizeOperationFilter>();
+});
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("Configure ConnectionStrings:DefaultConnection.");
+var jwtKey = builder.Configuration["Jwt:Key"]
+    ?? throw new InvalidOperationException("Configure Jwt:Key using a secret of at least 32 characters.");
+if (Encoding.UTF8.GetByteCount(jwtKey) < 32)
+    throw new InvalidOperationException("Jwt:Key must contain at least 32 UTF-8 bytes.");
+
+builder.Services.AddUserInfrastructure(connectionString);
+builder.Services.AddScoped<RegisterUserHandler>();
+builder.Services.AddScoped<LoginUserHandler>();
+builder.Services.AddScoped<LogoutUserHandler>();
+builder.Services.AddScoped<AddFavoriteHandler>();
+builder.Services.AddScoped<RemoveFavoriteHandler>();
+builder.Services.AddScoped<GetFavoritesHandler>();
+builder.Services.AddSingleton<ITokenIssuer, JwtTokenIssuer>();
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
+{
+    options.MapInboundClaims = false;
+    options.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuer = true,
+        ValidIssuer = builder.Configuration["Jwt:Issuer"] ?? "CurrencyHub",
+        ValidateAudience = true,
+        ValidAudience = builder.Configuration["Jwt:Audience"] ?? "CurrencyHubClients",
+        ValidateIssuerSigningKey = true,
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
+        ValidateLifetime = true,
+        ClockSkew = TimeSpan.FromSeconds(30)
+    };
+    options.Events = new JwtBearerEvents
+    {
+        OnTokenValidated = async context =>
+        {
+            var tokenId = context.Principal?.FindFirst(JwtRegisteredClaimNames.Jti)?.Value;
+            var store = context.HttpContext.RequestServices.GetRequiredService<IUserStore>();
+            if (string.IsNullOrEmpty(tokenId) || await store.IsTokenRevokedAsync(tokenId, context.HttpContext.RequestAborted))
+                context.Fail("The access token is invalid or has been revoked.");
+        }
+    };
+});
+builder.Services.AddAuthorization();
+
+var app = builder.Build();
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapGet("/health", () => Results.Ok(new { status = "healthy" }));
+app.MapUserEndpoints();
+app.Run();
+
+public partial class Program;

@@ -1,0 +1,79 @@
+using FinanceService.Application;
+using FinanceService.Domain;
+
+namespace FinanceService.Tests;
+
+public sealed class CurrencyRateTests
+{
+    [Fact]
+    public void Parse_normalizesCbrValueByNominal()
+    {
+        const string xml = """
+            <ValCurs Date="01.01.2025" name="Foreign Currency Market">
+              <Valute ID="R01235">
+                <NumCode>840</NumCode>
+                <CharCode>USD</CharCode>
+                <Nominal>10</Nominal>
+                <Name>Доллар США</Name>
+                <Value>123,45</Value>
+              </Valute>
+            </ValCurs>
+            """;
+
+        var fetchedAt = new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var rates = CbrXmlParser.Parse(xml, fetchedAt);
+
+        var rate = Assert.Single(rates);
+        Assert.Equal("R01235", rate.Id);
+        Assert.Equal("USD", rate.Code);
+        Assert.Equal(12.345m, rate.Rate);
+        Assert.Equal(fetchedAt, rate.UpdatedAt);
+    }
+
+    [Fact]
+    public void Parse_rejectsDtdDeclarations()
+    {
+        const string xml = "<!DOCTYPE ValCurs [<!ENTITY xxe SYSTEM 'file:///etc/passwd'>]><ValCurs>&xxe;</ValCurs>";
+
+        Assert.Throws<System.Xml.XmlException>(() => CbrXmlParser.Parse(xml));
+    }
+
+    [Fact]
+    public async Task GetFavoriteRatesHandler_queriesOnlyForRequestedUser()
+    {
+        var userId = Guid.NewGuid();
+        var expected = new CurrencyRate("R01235", "USD", "US Dollar", 91m, DateTimeOffset.UtcNow);
+        var repository = new FakeCurrencyRateRepository(expected);
+        var handler = new GetFavoriteRatesHandler(repository);
+
+        var result = await handler.Handle(new GetFavoriteRatesQuery(userId), CancellationToken.None);
+
+        Assert.Equal(userId, repository.RequestedUserId);
+        Assert.Equal(expected, Assert.Single(result));
+    }
+
+    [Fact]
+    public async Task GetCurrenciesHandler_returnsAvailableCurrencyIds()
+    {
+        var expected = new CurrencyRate("R01235", "USD", "US Dollar", 91m, DateTimeOffset.UtcNow);
+        var handler = new GetCurrenciesHandler(new FakeCurrencyRateRepository(expected));
+
+        var result = await handler.Handle(new GetCurrenciesQuery(), CancellationToken.None);
+
+        Assert.Equal(expected, Assert.Single(result));
+    }
+
+    private sealed class FakeCurrencyRateRepository(CurrencyRate rate) : ICurrencyRateRepository
+    {
+        public Guid? RequestedUserId { get; private set; }
+        public Task UpsertRatesAsync(IReadOnlyCollection<CurrencyRate> rates, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task<IReadOnlyList<CurrencyRate>> GetCurrenciesAsync(CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<CurrencyRate>>([rate]);
+        public Task<IReadOnlyList<CurrencyRate>> GetFavoriteRatesAsync(Guid userId, CancellationToken cancellationToken)
+        {
+            RequestedUserId = userId;
+            return Task.FromResult<IReadOnlyList<CurrencyRate>>([rate]);
+        }
+        public Task<bool> IsTokenRevokedAsync(string tokenId, CancellationToken cancellationToken) => Task.FromResult(false);
+    }
+}

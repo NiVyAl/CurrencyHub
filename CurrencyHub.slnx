@@ -1,3 +1,14 @@
 <Solution>
+  <Project Path="ApiGateway/ApiGateway.csproj" />
   <Project Path="DbMigrator/DbMigrator.csproj" />
+  <Project Path="FinanceService.Api/FinanceService.Api.csproj" />
+  <Project Path="FinanceService.Application/FinanceService.Application.csproj" />
+  <Project Path="FinanceService.Domain/FinanceService.Domain.csproj" />
+  <Project Path="FinanceService.Infrastructure/FinanceService.Infrastructure.csproj" />
+  <Project Path="FinanceService.Tests/FinanceService.Tests.csproj" />
+  <Project Path="UserService.Api/UserService.Api.csproj" />
+  <Project Path="UserService.Application/UserService.Application.csproj" />
+  <Project Path="UserService.Domain/UserService.Domain.csproj" />
+  <Project Path="UserService.Infrastructure/UserService.Infrastructure.csproj" />
+  <Project Path="UserService.Tests/UserService.Tests.csproj" />
 </Solution>
