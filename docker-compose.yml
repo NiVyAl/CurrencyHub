@@ -1,0 +1,75 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: currencyhub
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dev-password}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d currencyhub"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+  migrator:
+    build:
+      context: .
+      dockerfile: DbMigrator/Dockerfile
+    environment:
+      ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=currencyhub;Username=postgres;Password=${POSTGRES_PASSWORD:-dev-password}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  user-service:
+    build:
+      context: .
+      dockerfile: UserService.Api/Dockerfile
+    environment:
+      ASPNETCORE_URLS: http://+:8080
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=currencyhub;Username=postgres;Password=${POSTGRES_PASSWORD:-dev-password}"
+      Jwt__Key: ${JWT_KEY:-local-only-currencyhub-jwt-key-change-before-production-12345}
+    depends_on:
+      migrator:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  finance-service:
+    build:
+      context: .
+      dockerfile: FinanceService.Api/Dockerfile
+    environment:
+      ASPNETCORE_URLS: http://+:8080
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=currencyhub;Username=postgres;Password=${POSTGRES_PASSWORD:-dev-password}"
+      Jwt__Key: ${JWT_KEY:-local-only-currencyhub-jwt-key-change-before-production-12345}
+    depends_on:
+      migrator:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: ApiGateway/Dockerfile
+    environment:
+      ASPNETCORE_URLS: http://+:8080
+      ASPNETCORE_ENVIRONMENT: Development
+      ReverseProxy__Clusters__users__Destinations__userService__Address: http://user-service:8080/
+      ReverseProxy__Clusters__finance__Destinations__financeService__Address: http://finance-service:8080/
+    ports:
+      - "5041:8080"
+    depends_on:
+      - user-service
+      - finance-service
+    restart: unless-stopped
+
+volumes:
+  postgres-data:

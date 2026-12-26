@@ -2,9 +2,21 @@
 
 Набор микросервисов на .NET 8 с общей базой PostgreSQL. `DbMigrator` создает схему базы данных, `UserService.Api` отвечает за учетные записи, вход и избранные валюты, `FinanceService.Api` обновляет курсы ЦБ и возвращает курсы избранных валют пользователя, а `ApiGateway` перенаправляет запросы к обоим API.
 
+## Запуск всего стенда через Docker Compose
+
+Из корня репозитория выполните:
+
+```powershell
+docker compose up --build
+```
+
+Compose поднимет PostgreSQL, дождется его готовности, выполнит миграцию и после ее успешного завершения запустит UserService и FinanceService, затем Gateway. API доступны через `http://localhost:5041`; PostgreSQL доступен на `localhost:5432` для DBeaver. По умолчанию для локальной разработки используются база `currencyhub`, пользователь `postgres` и пароль `dev-password`.
+
+Остановить контейнеры можно командой `docker compose down`; данные базы сохраняются в Docker volume. Чтобы удалить и данные базы, используйте `docker compose down -v`. Пароль базы и ключ JWT можно задать переменными окружения `POSTGRES_PASSWORD` и `JWT_KEY` до запуска. Значения по умолчанию предназначены только для локальной разработки.
+
 ## Параметры локального запуска
 
-Для локальной разработки нужна база PostgreSQL `currencyhub`. Параметры подключения и ключ JWT для профилей отладки указаны в файлах `Properties/launchSettings.json`. Visual Studio передает их приложению автоматически при запуске соответствующего профиля. При запуске из PowerShell настройте переменные окружения в каждом окне терминала:
+Для запуска без Docker нужна база PostgreSQL `currencyhub`. Параметры подключения и ключ JWT для профилей отладки указаны в файлах `Properties/launchSettings.json`. Visual Studio передает их приложению автоматически при запуске соответствующего профиля. При запуске из PowerShell настройте переменные окружения в каждом окне терминала:
 
 ```powershell
 $env:ConnectionStrings__DefaultConnection = "Host=localhost;Port=5432;Database=currencyhub;Username=postgres;Password=<your-password>"
