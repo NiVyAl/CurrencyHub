@@ -32,13 +32,12 @@ if (Encoding.UTF8.GetByteCount(jwtKey) < 32)
 builder.Services.AddFinanceInfrastructure(connectionString);
 builder.Services.AddScoped<GetCurrenciesHandler>();
 builder.Services.AddScoped<GetFavoriteRatesHandler>();
-builder.Services.AddScoped<UpdateCurrencyRatesHandler>();
+builder.Services.AddScoped<RefreshCurrencyRatesHandler>();
 builder.Services.AddHttpClient<ICurrencyRateSource, CbrRateSource>(client =>
 {
     client.BaseAddress = new Uri(builder.Configuration["Cbr:BaseUrl"] ?? "http://www.cbr.ru/");
     client.Timeout = TimeSpan.FromSeconds(30);
 });
-builder.Services.AddHostedService<CurrencyRateUpdater>(); // Если понадобится гарантированный запуск строго по расписанию — переписать на джобу в Hangfire.
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
 {
     options.MapInboundClaims = false;

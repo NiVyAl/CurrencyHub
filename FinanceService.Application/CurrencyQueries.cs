@@ -4,7 +4,6 @@ namespace FinanceService.Application;
 
 public sealed record GetFavoriteRatesQuery(Guid UserId);
 public sealed record GetCurrenciesQuery;
-public sealed record UpdateCurrencyRatesCommand(IReadOnlyCollection<CurrencyRate> Rates);
 
 public sealed class GetCurrenciesHandler(ICurrencyRateRepository repository)
 {
@@ -18,8 +17,14 @@ public sealed class GetFavoriteRatesHandler(ICurrencyRateRepository repository)
         repository.GetFavoriteRatesAsync(query.UserId, cancellationToken);
 }
 
-public sealed class UpdateCurrencyRatesHandler(ICurrencyRateRepository repository)
+public sealed class RefreshCurrencyRatesHandler(
+    ICurrencyRateSource source,
+    ICurrencyRateRepository repository)
 {
-    public Task Handle(UpdateCurrencyRatesCommand command, CancellationToken cancellationToken) =>
-        repository.UpsertRatesAsync(command.Rates, cancellationToken);
+    public async Task<int> Handle(CancellationToken cancellationToken)
+    {
+        var rates = await source.FetchRatesAsync(cancellationToken);
+        await repository.UpsertRatesAsync(rates, cancellationToken);
+        return rates.Count;
+    }
 }

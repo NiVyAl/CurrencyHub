@@ -10,6 +10,7 @@ public static class DependencyInjection
     {
         services.AddDbContext<FinanceDbContext>(options => options.UseNpgsql(connectionString));
         services.AddScoped<ICurrencyRateRepository, CurrencyRateRepository>();
+        services.AddHostedService<CurrencyRateUpdateBackgroundService>();
         return services;
     }
 }

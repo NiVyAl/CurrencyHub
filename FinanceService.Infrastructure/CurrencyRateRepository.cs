@@ -51,5 +51,5 @@ public sealed class CurrencyRateRepository(FinanceDbContext dbContext) : ICurren
             .ToListAsync(cancellationToken);
 
     public Task<bool> IsTokenRevokedAsync(string tokenId, CancellationToken cancellationToken) =>
-        dbContext.RevokedTokens.AnyAsync(token => token.TokenId == tokenId && token.ExpiresAt > DateTimeOffset.UtcNow, cancellationToken);
+        dbContext.RevokedTokens.AnyAsync(token => token.TokenId == tokenId && token.ExpiresAt > DateTimeOffset.UtcNow, cancellationToken); // для повышения производительности можно перенести в redis
 }

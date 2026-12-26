@@ -40,6 +40,19 @@ public sealed class CurrencyRateTests
     }
 
     [Fact]
+    public async Task RefreshCurrencyRatesHandler_fetchesAndStoresRates()
+    {
+        var expected = new CurrencyRate("R01235", "USD", "US Dollar", 91m, DateTimeOffset.UtcNow);
+        var repository = new FakeCurrencyRateRepository(expected);
+        var handler = new RefreshCurrencyRatesHandler(new FakeCurrencyRateSource([expected]), repository);
+
+        var count = await handler.Handle(CancellationToken.None);
+
+        Assert.Equal(1, count);
+        Assert.Equal([expected], repository.UpsertedRates);
+    }
+
+    [Fact]
     public async Task GetFavoriteRatesHandler_queriesOnlyForRequestedUser()
     {
         var userId = Guid.NewGuid();
@@ -64,10 +77,20 @@ public sealed class CurrencyRateTests
         Assert.Equal(expected, Assert.Single(result));
     }
 
+    private sealed class FakeCurrencyRateSource(IReadOnlyList<CurrencyRate> rates) : ICurrencyRateSource
+    {
+        public Task<IReadOnlyList<CurrencyRate>> FetchRatesAsync(CancellationToken cancellationToken) => Task.FromResult(rates);
+    }
+
     private sealed class FakeCurrencyRateRepository(CurrencyRate rate) : ICurrencyRateRepository
     {
         public Guid? RequestedUserId { get; private set; }
-        public Task UpsertRatesAsync(IReadOnlyCollection<CurrencyRate> rates, CancellationToken cancellationToken) => Task.CompletedTask;
+        public IReadOnlyCollection<CurrencyRate> UpsertedRates { get; private set; } = [];
+        public Task UpsertRatesAsync(IReadOnlyCollection<CurrencyRate> rates, CancellationToken cancellationToken)
+        {
+            UpsertedRates = rates;
+            return Task.CompletedTask;
+        }
         public Task<IReadOnlyList<CurrencyRate>> GetCurrenciesAsync(CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<CurrencyRate>>([rate]);
         public Task<IReadOnlyList<CurrencyRate>> GetFavoriteRatesAsync(Guid userId, CancellationToken cancellationToken)

@@ -1,15 +1,23 @@
+using System.Globalization;
 using FinanceService.Application;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
-namespace FinanceService.Api;
+namespace FinanceService.Infrastructure;
 
-public sealed class CurrencyRateUpdater(
+public sealed class CurrencyRateUpdateBackgroundService(
     IServiceScopeFactory scopeFactory,
     IConfiguration configuration,
-    ILogger<CurrencyRateUpdater> logger) : BackgroundService
+    ILogger<CurrencyRateUpdateBackgroundService> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        var intervalHours = configuration.GetValue("CurrencyUpdate:IntervalHours", 24d);
+        var configuredInterval = configuration["CurrencyUpdate:IntervalHours"];
+        var intervalHours = configuredInterval is null
+            ? 24d
+            : double.Parse(configuredInterval, CultureInfo.InvariantCulture);
         var interval = TimeSpan.FromHours(Math.Clamp(intervalHours, 1, 24));
 
         while (!stoppingToken.IsCancellationRequested)
@@ -18,12 +26,10 @@ public sealed class CurrencyRateUpdater(
             try
             {
                 await using var scope = scopeFactory.CreateAsyncScope();
-                var source = scope.ServiceProvider.GetRequiredService<ICurrencyRateSource>();
-                var handler = scope.ServiceProvider.GetRequiredService<UpdateCurrencyRatesHandler>();
-                var rates = await source.FetchRatesAsync(stoppingToken);
-                await handler.Handle(new UpdateCurrencyRatesCommand(rates), stoppingToken);
+                var handler = scope.ServiceProvider.GetRequiredService<RefreshCurrencyRatesHandler>();
+                var currencyCount = await handler.Handle(stoppingToken);
                 succeeded = true;
-                logger.LogInformation("Updated {CurrencyCount} currency rates from the CBR.", rates.Count);
+                logger.LogInformation("Updated {CurrencyCount} currency rates from the CBR.", currencyCount);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
