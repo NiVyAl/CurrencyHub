@@ -1,5 +1,6 @@
 using FinanceService.Application;
 using FinanceService.Domain;
+using FinanceService.Infrastructure;
 
 namespace FinanceService.Tests;
 

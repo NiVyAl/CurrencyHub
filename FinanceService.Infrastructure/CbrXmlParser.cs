@@ -3,7 +3,7 @@ using System.Xml;
 using System.Xml.Linq;
 using FinanceService.Domain;
 
-namespace FinanceService.Application;
+namespace FinanceService.Infrastructure;
 
 public static class CbrXmlParser
 {
