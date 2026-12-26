@@ -36,7 +36,9 @@ public sealed class CurrencyRateUpdater(
 
             try
             {
-                await Task.Delay(succeeded ? interval : TimeSpan.FromMinutes(5), stoppingToken);
+                using var timer = new PeriodicTimer(succeeded ? interval : TimeSpan.FromMinutes(5));
+                if (!await timer.WaitForNextTickAsync(stoppingToken))
+                    break;
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {

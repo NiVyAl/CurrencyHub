@@ -38,7 +38,7 @@ builder.Services.AddHttpClient<ICurrencyRateSource, CbrRateSource>(client =>
     client.BaseAddress = new Uri(builder.Configuration["Cbr:BaseUrl"] ?? "http://www.cbr.ru/");
     client.Timeout = TimeSpan.FromSeconds(30);
 });
-builder.Services.AddHostedService<CurrencyRateUpdater>();
+builder.Services.AddHostedService<CurrencyRateUpdater>(); // Если понадобится гарантированный запуск строго по расписанию — переписать на джобу в Hangfire.
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
 {
     options.MapInboundClaims = false;
