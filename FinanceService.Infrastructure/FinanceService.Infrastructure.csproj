@@ -7,6 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\CurrencyHub.Authentication\CurrencyHub.Authentication.csproj" />
     <ProjectReference Include="..\FinanceService.Application\FinanceService.Application.csproj" />
     <ProjectReference Include="..\FinanceService.Domain\FinanceService.Domain.csproj" />
   </ItemGroup>

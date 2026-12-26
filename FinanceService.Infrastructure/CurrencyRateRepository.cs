@@ -1,10 +1,11 @@
+using CurrencyHub.Authentication;
 using FinanceService.Application;
 using FinanceService.Domain;
 using Microsoft.EntityFrameworkCore;
 
 namespace FinanceService.Infrastructure;
 
-public sealed class CurrencyRateRepository(FinanceDbContext dbContext) : ICurrencyRateRepository
+public sealed class CurrencyRateRepository(FinanceDbContext dbContext) : ICurrencyRateRepository, ITokenRevocationChecker
 {
     public async Task UpsertRatesAsync(IReadOnlyCollection<CurrencyRate> rates, CancellationToken cancellationToken)
     {

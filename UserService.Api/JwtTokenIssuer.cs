@@ -1,6 +1,6 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
-using System.Text;
+using CurrencyHub.Authentication;
 using Microsoft.IdentityModel.Tokens;
 using UserService.Application;
 
@@ -15,14 +15,11 @@ public sealed class JwtTokenIssuer : ITokenIssuer
 
     public JwtTokenIssuer(IConfiguration configuration)
     {
-        var key = configuration["Jwt:Key"] ?? throw new InvalidOperationException("Configure Jwt:Key using a secret of at least 32 characters.");
-        if (Encoding.UTF8.GetByteCount(key) < 32)
-            throw new InvalidOperationException("Jwt:Key must contain at least 32 UTF-8 bytes.");
-
-        _issuer = configuration["Jwt:Issuer"] ?? "CurrencyHub";
-        _audience = configuration["Jwt:Audience"] ?? "CurrencyHubClients";
+        var keyBytes = JwtAuthenticationSettings.GetSigningKeyBytes(configuration);
+        _issuer = configuration["Jwt:Issuer"] ?? JwtAuthenticationSettings.DefaultIssuer;
+        _audience = configuration["Jwt:Audience"] ?? JwtAuthenticationSettings.DefaultAudience;
         _lifetime = TimeSpan.FromMinutes(configuration.GetValue("Jwt:LifetimeMinutes", 60));
-        _credentials = new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key)), SecurityAlgorithms.HmacSha256);
+        _credentials = new SigningCredentials(new SymmetricSecurityKey(keyBytes), SecurityAlgorithms.HmacSha256);
     }
 
     public IssuedToken Issue(Guid userId, string userName)
