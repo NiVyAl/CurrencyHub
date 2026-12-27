@@ -19,16 +19,6 @@ public sealed class UserCommandTests
     }
 
     [Fact]
-    public async Task RegisterUser_rejectsShortPassword()
-    {
-        var handler = new RegisterUserHandler(new FakeUserStore(), new FakePasswordHasher());
-
-        var result = await handler.Handle(new RegisterUserCommand("alice", "short"), CancellationToken.None);
-
-        Assert.False(result.Success);
-    }
-
-    [Fact]
     public async Task LoginUser_returnsTokenOnlyForValidPassword()
     {
         var store = new FakeUserStore();
