@@ -1,6 +1,7 @@
 <Solution>
   <Project Path="ApiGateway/ApiGateway.csproj" />
   <Project Path="CurrencyHub.Authentication/CurrencyHub.Authentication.csproj" />
+  <Project Path="CurrencyHub.Persistence/CurrencyHub.Persistence.csproj" />
   <Project Path="DbMigrator/DbMigrator.csproj" />
   <Project Path="FinanceService.Api/FinanceService.Api.csproj" />
   <Project Path="FinanceService.Application/FinanceService.Application.csproj" />

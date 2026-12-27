@@ -1,6 +1,6 @@
 # CurrencyHub
 
-Набор микросервисов на .NET 8 с общей базой PostgreSQL. `DbMigrator` создает схему базы данных, `UserService.Api` отвечает за учетные записи, вход и избранные валюты, `FinanceService.Api` обновляет курсы ЦБ и возвращает курсы избранных валют пользователя, а `ApiGateway` перенаправляет запросы к обоим API.
+Набор микросервисов на .NET 8 с общей базой PostgreSQL. `DbMigrator` создает схему базы данных, `UserService.Api` отвечает за учетные записи, вход и избранные валюты, `FinanceService.Api` обновляет курсы ЦБ и возвращает курсы избранных валют пользователя, а `ApiGateway` перенаправляет запросы к обоим API. `UserService` и `FinanceService` используют общий `CurrencyHubDbContext` из проекта `CurrencyHub.Persistence` для работы с таблицами базы.
 
 ## Запуск всего стенда через Docker Compose
 

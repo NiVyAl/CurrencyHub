@@ -1,11 +1,12 @@
 using CurrencyHub.Authentication;
+using CurrencyHub.Persistence;
 using Microsoft.EntityFrameworkCore;
 using UserService.Application;
 using UserService.Domain;
 
 namespace UserService.Infrastructure;
 
-public sealed class UserStore(UserDbContext dbContext) : IUserStore, ITokenRevocationChecker
+public sealed class UserStore(CurrencyHubDbContext dbContext) : IUserStore, ITokenRevocationChecker
 {
     public Task<UserAccount?> FindByNameAsync(string name, CancellationToken cancellationToken) =>
         dbContext.Users.SingleOrDefaultAsync(user => user.Name == name, cancellationToken);

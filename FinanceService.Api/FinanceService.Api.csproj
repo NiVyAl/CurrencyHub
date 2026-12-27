@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\CurrencyHub.Authentication\CurrencyHub.Authentication.csproj" />
+    <ProjectReference Include="..\CurrencyHub.Persistence\CurrencyHub.Persistence.csproj" />
     <ProjectReference Include="..\FinanceService.Application\FinanceService.Application.csproj" />
     <ProjectReference Include="..\FinanceService.Infrastructure\FinanceService.Infrastructure.csproj" />
   </ItemGroup>
