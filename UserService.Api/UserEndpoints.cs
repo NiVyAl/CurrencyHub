@@ -11,12 +11,18 @@ public static class UserEndpoints
 
         users.MapPost("/register", async (RegisterRequest request, RegisterUserHandler handler, CancellationToken cancellationToken) =>
         {
+            if (string.IsNullOrWhiteSpace(request.Name) || string.IsNullOrWhiteSpace(request.Password))
+                return Results.BadRequest(new { error = "Name and password are required." });
+
             var result = await handler.Handle(new RegisterUserCommand(request.Name, request.Password), cancellationToken);
             return result.Success ? Results.Created("/api/users/me", new { request.Name }) : Results.BadRequest(new { result.Error });
         });
 
         users.MapPost("/login", async (LoginRequest request, LoginUserHandler handler, CancellationToken cancellationToken) =>
         {
+            if (string.IsNullOrWhiteSpace(request.Name) || string.IsNullOrWhiteSpace(request.Password))
+                return Results.BadRequest(new { error = "Name and password are required." });
+
             var token = await handler.Handle(new LoginUserCommand(request.Name, request.Password), cancellationToken);
             return token is null
                 ? Results.Unauthorized()
@@ -71,5 +77,14 @@ public static class UserEndpoints
     }
 }
 
-public sealed record RegisterRequest(string Name, string Password);
-public sealed record LoginRequest(string Name, string Password);
+public sealed record RegisterRequest
+{
+    public required string Name { get; init; }
+    public required string Password { get; init; }
+}
+
+public sealed record LoginRequest
+{
+    public required string Name { get; init; }
+    public required string Password { get; init; }
+}

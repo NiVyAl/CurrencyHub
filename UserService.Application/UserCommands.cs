@@ -11,8 +11,6 @@ public sealed class RegisterUserHandler(IUserStore store, IPasswordHasher passwo
     public async Task<OperationResult> Handle(RegisterUserCommand command, CancellationToken cancellationToken)
     {
         var name = command.Name.Trim();
-        if (name.Length is < 2 or > 100 || string.IsNullOrWhiteSpace(command.Password) || command.Password.Length < 8)
-            return new(false, "Name must be 2-100 characters and password must contain at least 8 characters.");
 
         if (await store.FindByNameAsync(name, cancellationToken) is not null)
             return new(false, "A user with this name already exists.");
