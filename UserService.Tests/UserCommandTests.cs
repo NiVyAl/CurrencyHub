@@ -13,9 +13,22 @@ public sealed class UserCommandTests
 
         var result = await handler.Handle(new RegisterUserCommand("  alice  ", "secure-pass"), CancellationToken.None);
 
-        Assert.True(result.Success);
+        Assert.True(result.IsSuccess);
         var user = await store.FindByNameAsync("alice", CancellationToken.None);
         Assert.Equal("hashed:secure-pass", user?.PasswordHash);
+    }
+
+    [Fact]
+    public async Task RegisterUser_returnsStoreErrorWhenCreationFails()
+    {
+        var store = new FakeUserStore { ResultToReturn = new(false, "Could not create user.", CreateUserFailure.PersistenceError) };
+        var handler = new RegisterUserHandler(store, new FakePasswordHasher());
+
+        var result = await handler.Handle(new RegisterUserCommand("alice", "secure-pass"), CancellationToken.None);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("Could not create user.", result.Error);
+        Assert.Equal(CreateUserFailure.PersistenceError, result.Failure);
     }
 
     [Fact]
@@ -37,12 +50,17 @@ public sealed class UserCommandTests
     private sealed class FakeUserStore : IUserStore
     {
         private readonly Dictionary<string, UserAccount> _users = new(StringComparer.Ordinal);
+        public CreateUserResult ResultToReturn { get; set; } = new(true);
         public Task<UserAccount?> FindByNameAsync(string name, CancellationToken cancellationToken) =>
             Task.FromResult(_users.GetValueOrDefault(name));
-        public Task<bool> CreateUserAsync(UserAccount user, CancellationToken cancellationToken)
+        public Task<CreateUserResult> CreateUserAsync(UserAccount user, CancellationToken cancellationToken)
         {
-            if (!_users.TryAdd(user.Name, user)) return Task.FromResult(false);
-            return Task.FromResult(true);
+            if (!ResultToReturn.IsSuccess)
+                return Task.FromResult(ResultToReturn);
+
+            if (!_users.TryAdd(user.Name, user))
+                return Task.FromResult(new CreateUserResult(false, "A user with this name already exists.", CreateUserFailure.UserAlreadyExists));
+            return Task.FromResult(ResultToReturn);
         }
         public Task<FavoriteMutationResult> AddFavoriteAsync(Guid userId, string currencyId, CancellationToken cancellationToken) =>
             Task.FromResult(FavoriteMutationResult.Success);

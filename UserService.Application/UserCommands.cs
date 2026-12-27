@@ -8,17 +8,15 @@ public sealed record LogoutUserCommand(string TokenId, DateTimeOffset ExpiresAt)
 
 public sealed class RegisterUserHandler(IUserStore store, IPasswordHasher passwordHasher)
 {
-    public async Task<OperationResult> Handle(RegisterUserCommand command, CancellationToken cancellationToken)
+    public async Task<CreateUserResult> Handle(RegisterUserCommand command, CancellationToken cancellationToken)
     {
         var name = command.Name.Trim();
 
         if (await store.FindByNameAsync(name, cancellationToken) is not null)
-            return new(false, "A user with this name already exists.");
+            return new(false, "A user with this name already exists.", CreateUserFailure.UserAlreadyExists);
 
         var user = new UserAccount(Guid.NewGuid(), name, passwordHasher.Hash(command.Password), DateTimeOffset.UtcNow);
-        return await store.CreateUserAsync(user, cancellationToken)
-            ? new(true)
-            : new(false, "A user with this name already exists.");
+        return await store.CreateUserAsync(user, cancellationToken);
     }
 }
 

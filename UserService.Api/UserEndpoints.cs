@@ -15,7 +15,14 @@ public static class UserEndpoints
                 return Results.BadRequest(new { error = "Name and password are required." });
 
             var result = await handler.Handle(new RegisterUserCommand(request.Name, request.Password), cancellationToken);
-            return result.Success ? Results.Created("/api/users/me", new { request.Name }) : Results.BadRequest(new { result.Error });
+            if (result.IsSuccess)
+                return Results.Created("/api/users/me", new { request.Name });
+
+            return result.Failure switch
+            {
+                CreateUserFailure.UserAlreadyExists => Results.Conflict(new { error = result.Error }),
+                _ => Results.Problem(statusCode: StatusCodes.Status500InternalServerError, title: "Could not create user.")
+            };
         });
 
         users.MapPost("/login", async (LoginRequest request, LoginUserHandler handler, CancellationToken cancellationToken) =>

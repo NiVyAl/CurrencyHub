@@ -1,28 +1,38 @@
 using CurrencyHub.Authentication;
 using CurrencyHub.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Npgsql;
 using UserService.Application;
 using UserService.Domain;
 
 namespace UserService.Infrastructure;
 
-public sealed class UserStore(CurrencyHubDbContext dbContext) : IUserStore, ITokenRevocationChecker
+public sealed class UserStore(CurrencyHubDbContext dbContext, ILogger<UserStore> logger) : IUserStore, ITokenRevocationChecker
 {
     public Task<UserAccount?> FindByNameAsync(string name, CancellationToken cancellationToken) =>
         dbContext.Users.SingleOrDefaultAsync(user => user.Name == name, cancellationToken);
 
-    public async Task<bool> CreateUserAsync(UserAccount user, CancellationToken cancellationToken)
+    public async Task<CreateUserResult> CreateUserAsync(UserAccount user, CancellationToken cancellationToken)
     {
         dbContext.Users.Add(user);
         try
         {
             await dbContext.SaveChangesAsync(cancellationToken);
-            return true;
+            return new(true);
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException exception)
         {
             dbContext.Entry(user).State = EntityState.Detached;
-            return false;
+            if (exception.InnerException is PostgresException
+            {
+                SqlState: PostgresErrorCodes.UniqueViolation,
+                ConstraintName: "user_name_key"
+            })
+                return new(false, "A user with this name already exists.", CreateUserFailure.UserAlreadyExists);
+
+            logger.LogError(exception, "Failed to create user {UserName}.", user.Name);
+            return new(false, "Could not create user.", CreateUserFailure.PersistenceError);
         }
     }
 
