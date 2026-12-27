@@ -5,6 +5,7 @@ using UserService.Application;
 using UserService.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddProblemDetails();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
@@ -32,6 +33,7 @@ builder.Services.AddSingleton<ITokenIssuer, JwtTokenIssuer>();
 builder.Services.AddCurrencyHubJwtAuthentication(builder.Configuration);
 
 var app = builder.Build();
+app.UseExceptionHandler();
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();

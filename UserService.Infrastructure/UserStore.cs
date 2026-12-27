@@ -44,9 +44,22 @@ public sealed class UserStore(CurrencyHubDbContext dbContext, ILogger<UserStore>
         if (await dbContext.Favorites.AnyAsync(favorite => favorite.UserId == userId && favorite.CurrencyId == currencyId, cancellationToken))
             return FavoriteMutationResult.AlreadyExists;
 
-        dbContext.Favorites.Add(new UserFavorite { UserId = userId, CurrencyId = currencyId });
-        await dbContext.SaveChangesAsync(cancellationToken);
-        return FavoriteMutationResult.Success;
+        var favorite = new UserFavorite { UserId = userId, CurrencyId = currencyId };
+        dbContext.Favorites.Add(favorite);
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+            return FavoriteMutationResult.Success;
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation,
+            ConstraintName: "user_favorite_currency_pkey"
+        })
+        {
+            dbContext.Entry(favorite).State = EntityState.Detached;
+            return FavoriteMutationResult.AlreadyExists;
+        }
     }
 
     public async Task<FavoriteMutationResult> RemoveFavoriteAsync(Guid userId, string currencyId, CancellationToken cancellationToken)

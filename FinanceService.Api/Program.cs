@@ -5,6 +5,7 @@ using FinanceService.Infrastructure;
 using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddProblemDetails();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
@@ -33,6 +34,7 @@ builder.Services.AddHttpClient<ICurrencyRateSource, CbrRateSource>(client =>
 builder.Services.AddCurrencyHubJwtAuthentication(builder.Configuration);
 
 var app = builder.Build();
+app.UseExceptionHandler();
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
