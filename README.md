@@ -23,11 +23,25 @@ $env:ConnectionStrings__DefaultConnection = "Host=localhost;Port=5432;Database=c
 $env:Jwt__Key = "<at-least-32-character-shared-secret>"
 ```
 
-Один раз запустите миграцию:
+Мигратор применяет непримененные EF Core Migrations. Если инструмент еще не установлен, установите его версии, совместимой с EF Core 8:
+
+```powershell
+dotnet tool install --global dotnet-ef --version 8.0.11
+```
+
+Чтобы добавить изменение схемы, обновите модель в `CurrencyHub.Persistence/CurrencyHubDbContext.cs` и сущности, затем сгенерируйте миграцию:
+
+```powershell
+dotnet ef migrations add AddUserEmail --project DbMigrator/DbMigrator.csproj --startup-project DbMigrator/DbMigrator.csproj --context CurrencyHubDbContext --output-dir Migrations
+```
+
+Проверьте сгенерированный файл миграции, включите его в изменение и запустите мигратор:
 
 ```powershell
 dotnet run --project DbMigrator/DbMigrator.csproj
 ```
+
+При запуске через Docker Compose мигратор выполняется автоматически после готовности PostgreSQL и до старта API. Начальная EF-миграция безопасно создает таблицы на новой базе и принимает уже созданную старым SQL-мигратором схему.
 
 Запустите сервисы в отдельных окнах терминала:
 

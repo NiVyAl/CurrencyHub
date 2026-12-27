@@ -11,6 +11,8 @@ FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
 COPY ["DbMigrator/DbMigrator.csproj", "DbMigrator/"]
+COPY ["CurrencyHub.Persistence/CurrencyHub.Persistence.csproj", "CurrencyHub.Persistence/"]
+COPY ["UserService.Domain/UserService.Domain.csproj", "UserService.Domain/"]
 RUN dotnet restore "./DbMigrator/DbMigrator.csproj"
 COPY . .
 WORKDIR "/src/DbMigrator"

@@ -1,5 +1,5 @@
-﻿using System.Reflection;
-using Npgsql;
+﻿using CurrencyHub.Persistence;
+using Microsoft.EntityFrameworkCore;
 
 var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__DefaultConnection")
     ?? Environment.GetEnvironmentVariable("DATABASE_CONNECTION_STRING");
@@ -9,15 +9,11 @@ if (string.IsNullOrWhiteSpace(connectionString))
     throw new InvalidOperationException("Set ConnectionStrings__DefaultConnection or DATABASE_CONNECTION_STRING.");
 }
 
-var resourceName = "DbMigrator.Migrations.001_InitialSchema.pgsql";
-await using var resource = Assembly.GetExecutingAssembly().GetManifestResourceStream(resourceName)
-    ?? throw new InvalidOperationException($"Embedded migration '{resourceName}' was not found.");
-using var reader = new StreamReader(resource);
-var sql = await reader.ReadToEndAsync();
+var options = new DbContextOptionsBuilder<CurrencyHubDbContext>()
+    .UseNpgsql(connectionString, postgres => postgres.MigrationsAssembly("DbMigrator"))
+    .Options;
 
-await using var connection = new NpgsqlConnection(connectionString);
-await connection.OpenAsync();
-await using var command = new NpgsqlCommand(sql, connection);
-await command.ExecuteNonQueryAsync();
+await using var dbContext = new CurrencyHubDbContext(options);
+await dbContext.Database.MigrateAsync();
 
-Console.WriteLine("Database schema is up to date.");
+Console.WriteLine("Database migrations are up to date.");
