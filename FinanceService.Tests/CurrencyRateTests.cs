@@ -40,6 +40,56 @@ public sealed class CurrencyRateTests
     }
 
     [Fact]
+    public void Parse_rejectsResponseWithoutCurrencies()
+    {
+        Assert.Throws<InvalidDataException>(() => CbrXmlParser.Parse("<ValCurs />"));
+    }
+
+    [Fact]
+    public void Parse_rejectsCurrencyWithMissingRequiredFields()
+    {
+        const string xml = """
+            <ValCurs>
+              <Valute ID="R01235">
+                <CharCode>USD</CharCode>
+                <Nominal>1</Nominal>
+                <Value>91,00</Value>
+              </Valute>
+            </ValCurs>
+            """;
+
+        Assert.Throws<InvalidDataException>(() => CbrXmlParser.Parse(xml));
+    }
+
+    [Fact]
+    public void Parse_calculatesEachRateAndUsesProvidedTimestamp()
+    {
+        const string xml = """
+            <ValCurs>
+              <Valute ID="R01235"><CharCode>USD</CharCode><Name>US Dollar</Name><Nominal>1</Nominal><Value>91,00</Value></Valute>
+              <Valute ID="R01239"><CharCode>EUR</CharCode><Name>Euro</Name><Nominal>2</Nominal><Value>180,00</Value></Valute>
+            </ValCurs>
+            """;
+        var fetchedAt = new DateTimeOffset(2025, 2, 3, 4, 5, 6, TimeSpan.Zero);
+
+        var rates = CbrXmlParser.Parse(xml, fetchedAt);
+
+        Assert.Collection(rates,
+            rate =>
+            {
+                Assert.Equal("R01235", rate.Id);
+                Assert.Equal(91m, rate.Rate);
+                Assert.Equal(fetchedAt, rate.UpdatedAt);
+            },
+            rate =>
+            {
+                Assert.Equal("R01239", rate.Id);
+                Assert.Equal(90m, rate.Rate);
+                Assert.Equal(fetchedAt, rate.UpdatedAt);
+            });
+    }
+
+    [Fact]
     public async Task RefreshCurrencyRatesHandler_fetchesAndStoresRates()
     {
         var expected = new CurrencyRate("R01235", "USD", "US Dollar", 91m, DateTimeOffset.UtcNow);
