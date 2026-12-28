@@ -19,6 +19,19 @@ public sealed class UserCommandTests
     }
 
     [Fact]
+    public async Task RegisterUser_acceptsShortNonEmptyNameAndPassword()
+    {
+        var store = new FakeUserStore();
+        var handler = new RegisterUserHandler(store, new FakePasswordHasher());
+
+        var result = await handler.Handle(new RegisterUserCommand("a", "p"), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        var user = await store.FindByNameAsync("a", CancellationToken.None);
+        Assert.Equal("hashed:p", user?.PasswordHash);
+    }
+
+    [Fact]
     public async Task RegisterUser_returnsStoreErrorWhenCreationFails()
     {
         var store = new FakeUserStore { ResultToReturn = new(false, "Could not create user.", CreateUserFailure.PersistenceError) };

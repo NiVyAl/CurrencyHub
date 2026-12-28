@@ -1,4 +1,5 @@
 using System.IdentityModel.Tokens.Jwt;
+using System.Text;
 using UserService.Application;
 
 namespace UserService.Api;
@@ -11,8 +12,11 @@ public static class UserEndpoints
 
         users.MapPost("/register", async (RegisterRequest request, RegisterUserHandler handler, CancellationToken cancellationToken) =>
         {
-            if (string.IsNullOrWhiteSpace(request.Name) || string.IsNullOrWhiteSpace(request.Password))
-                return Results.BadRequest(new { error = "Name and password are required." });
+            if (string.IsNullOrWhiteSpace(request.Name) || request.Name.Trim().Length > 100)
+                return Results.BadRequest(new { error = "Name must not exceed 100 characters." });
+
+            if (string.IsNullOrWhiteSpace(request.Password) || Encoding.UTF8.GetByteCount(request.Password) > 72)
+                return Results.BadRequest(new { error = "Password must not exceed 72 UTF-8 bytes." });
 
             var result = await handler.Handle(new RegisterUserCommand(request.Name, request.Password), cancellationToken);
             if (result.IsSuccess)
@@ -27,8 +31,11 @@ public static class UserEndpoints
 
         users.MapPost("/login", async (LoginRequest request, LoginUserHandler handler, CancellationToken cancellationToken) =>
         {
-            if (string.IsNullOrWhiteSpace(request.Name) || string.IsNullOrWhiteSpace(request.Password))
-                return Results.BadRequest(new { error = "Name and password are required." });
+            if (string.IsNullOrWhiteSpace(request.Name) || request.Name.Trim().Length > 100)
+                return Results.BadRequest(new { error = "Name must not exceed 100 characters." });
+
+            if (string.IsNullOrWhiteSpace(request.Password) || Encoding.UTF8.GetByteCount(request.Password) > 72)
+                return Results.BadRequest(new { error = "Password must not exceed 72 UTF-8 bytes." });
 
             var token = await handler.Handle(new LoginUserCommand(request.Name, request.Password), cancellationToken);
             return token is null
