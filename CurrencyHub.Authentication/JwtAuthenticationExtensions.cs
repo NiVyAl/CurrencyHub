@@ -26,7 +26,7 @@ public static class JwtAuthenticationExtensions
                 ValidateIssuerSigningKey = true,
                 IssuerSigningKey = new SymmetricSecurityKey(keyBytes),
                 ValidateLifetime = true,
-                ClockSkew = TimeSpan.FromSeconds(30)
+                ClockSkew = JwtAuthenticationSettings.ClockSkew
             };
             options.Events = new JwtBearerEvents
             {

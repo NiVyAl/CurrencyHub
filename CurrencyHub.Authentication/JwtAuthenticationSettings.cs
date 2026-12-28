@@ -7,6 +7,7 @@ public static class JwtAuthenticationSettings
 {
     public const string DefaultIssuer = "CurrencyHub";
     public const string DefaultAudience = "CurrencyHubClients";
+    public static readonly TimeSpan ClockSkew = TimeSpan.FromSeconds(30);
 
     public static byte[] GetSigningKeyBytes(IConfiguration configuration)
     {

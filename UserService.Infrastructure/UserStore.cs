@@ -90,11 +90,17 @@ public sealed class UserStore(CurrencyHubDbContext dbContext, ILogger<UserStore>
         else
             existing.ExpiresAt = expiresAt;
 
-        await dbContext.RevokedTokens.Where(token => token.ExpiresAt <= DateTimeOffset.UtcNow)
+        var expirationCutoff = DateTimeOffset.UtcNow - JwtAuthenticationSettings.ClockSkew;
+        await dbContext.RevokedTokens.Where(token => token.ExpiresAt <= expirationCutoff)
             .ExecuteDeleteAsync(cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 
-    public Task<bool> IsTokenRevokedAsync(string tokenId, CancellationToken cancellationToken) =>
-        dbContext.RevokedTokens.AnyAsync(token => token.TokenId == tokenId && token.ExpiresAt > DateTimeOffset.UtcNow, cancellationToken); // для повышения производительности можно перенести в redis
+    public Task<bool> IsTokenRevokedAsync(string tokenId, CancellationToken cancellationToken)
+    {
+        var expirationCutoff = DateTimeOffset.UtcNow - JwtAuthenticationSettings.ClockSkew;
+        return dbContext.RevokedTokens.AnyAsync(
+            token => token.TokenId == tokenId && token.ExpiresAt > expirationCutoff,
+            cancellationToken);
+    }
 }

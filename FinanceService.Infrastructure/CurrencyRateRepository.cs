@@ -52,6 +52,11 @@ public sealed class CurrencyRateRepository(CurrencyHubDbContext dbContext) : ICu
             .Select(currency => new CurrencyRate(currency.Id, currency.Code, currency.Name, currency.Rate, currency.UpdatedAt))
             .ToListAsync(cancellationToken);
 
-    public Task<bool> IsTokenRevokedAsync(string tokenId, CancellationToken cancellationToken) =>
-        dbContext.RevokedTokens.AnyAsync(token => token.TokenId == tokenId && token.ExpiresAt > DateTimeOffset.UtcNow, cancellationToken); // для повышения производительности можно перенести в redis
+    public Task<bool> IsTokenRevokedAsync(string tokenId, CancellationToken cancellationToken)
+    {
+        var expirationCutoff = DateTimeOffset.UtcNow - JwtAuthenticationSettings.ClockSkew;
+        return dbContext.RevokedTokens.AnyAsync(
+            token => token.TokenId == tokenId && token.ExpiresAt > expirationCutoff,
+            cancellationToken);
+    }
 }

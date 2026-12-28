@@ -10,7 +10,7 @@ namespace FinanceService.Infrastructure;
 public sealed class CurrencyRateUpdateBackgroundService(
     IServiceScopeFactory scopeFactory,
     IConfiguration configuration,
-    ILogger<CurrencyRateUpdateBackgroundService> logger) : BackgroundService
+    ILogger<CurrencyRateUpdateBackgroundService> logger) : BackgroundService // NOTE для более стабильного обновления курсов валют можно выделить в отдельное hangfire приложение
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
